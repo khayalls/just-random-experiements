@@ -2,372 +2,224 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
 <title>Bean Eyes</title>
 <style>
-  :root { --bg-a: #3d8ad4; --bg-b: #a6b8c4; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: linear-gradient(90deg, var(--bg-a) 0%, #4592d6 60%, var(--bg-b) 100%); }
-  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; }
-  .hint { position: fixed; left: 0; right: 0; bottom: 18px; text-align: center; font: 500 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: rgba(255,255,255,.72); letter-spacing: .02em; pointer-events: none; transition: opacity .8s; }
+/* VOICE occasion, a quiet toy
+   IDEA a soft frosted bean, like a visionOS glass object, that is alive
+   PICTURE the bean itself, centred, eyes following the pointer
+   COLOUR sky blue fading to grey on the right, white body, neutral grey core
+   TYPE system sans for one small hint
+   LAYOUT one screen, bean centred at any width */
+:root { color-scheme: light; --sky: #3d8bd2; --hint: rgba(255,255,255,.75); }
+:root[data-theme=dark] { color-scheme: light; }
+html, body { height: 100%; margin: 0; }
+body {
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.10) 0%, rgba(255,255,255,0) 45%),
+    linear-gradient(90deg, #3d8bd2 0%, #4290d4 45%, #5a9dd4 68%, #7eaed0 84%, #a1bac6 100%);
+  background-color: var(--sky);
+  font: 500 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+#stage { position: fixed; inset: 0; display: grid; place-items: center; touch-action: none; cursor: pointer; }
+svg { width: min(100vw, 100vh); height: min(100vw, 100vh); overflow: visible; display: block; }
+.hint { position: fixed; left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); text-align: center; color: var(--hint); pointer-events: none; transition: opacity .8s; }
 </style>
 </head>
 <body>
-<canvas id="c" aria-label="A soft white bean with two eyes that follow the pointer"></canvas>
-<div class="hint" id="hint">Move the pointer · click to poke</div>
+<div id="stage">
+<svg viewBox="0 0 400 400" role="img" aria-label="A soft white bean with two big eyes that follow the pointer">
+  <defs>
+    <path id="shape" d="M76 205 C76 158 132 136 202 136 C272 136 328 158 328 204 C328 247 309 270 279 270 C252 270 231 262 202 262 C173 262 152 270 125 270 C94 270 76 247 76 205 Z"/>
+    <clipPath id="clip"><use href="#shape"/></clipPath>
+    <filter id="soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="19"/></filter>
+    <filter id="soft2" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+    <filter id="rim" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2.2"/></filter>
+    <filter id="sock" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="3.2"/></filter>
+    <filter id="tiny" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="1.1"/></filter>
+    <radialGradient id="body" cx="40%" cy="30%" r="80%">
+      <stop offset="0" stop-color="#fbfcfc"/>
+      <stop offset="1" stop-color="#eef1f0"/>
+    </radialGradient>
+    <radialGradient id="white" cx="42%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".7" stop-color="#f3f6f8"/>
+      <stop offset="1" stop-color="#d9dfe4"/>
+    </radialGradient>
+    <radialGradient id="iris" cx="50%" cy="72%" r="75%">
+      <stop offset="0" stop-color="#3b4a6e"/>
+      <stop offset=".45" stop-color="#182033"/>
+      <stop offset="1" stop-color="#06080d"/>
+    </radialGradient>
+    <g id="eye">
+      <!-- socket: the eye sits into the soft body -->
+      <ellipse class="sock" cx="0" cy="2.5" rx="25" ry="29" fill="#7d8485" opacity=".42" filter="url(#sock)"/>
+      <g class="lid">
+        <clipPath id="eyeclip"><ellipse cx="0" cy="0" rx="22" ry="26"/></clipPath>
+        <ellipse cx="0" cy="0" rx="22" ry="26" fill="url(#white)"/>
+        <g clip-path="url(#eyeclip)">
+          <g class="pupil">
+            <ellipse cx="0" cy="0" rx="15.5" ry="18" fill="url(#iris)"/>
+            <ellipse cx="0" cy="0" rx="8.5" ry="10" fill="#040509" opacity=".85"/>
+            <ellipse cx="-5.5" cy="-7" rx="5.6" ry="6.2" fill="#fff"/>
+            <circle cx="5.2" cy="6.2" r="2.4" fill="#fff" opacity=".95"/>
+          </g>
+          <!-- shadow of the upper lid on the eyeball -->
+          <ellipse cx="0" cy="-30" rx="30" ry="14" fill="#5f6870" opacity=".28" filter="url(#tiny)"/>
+        </g>
+        <!-- glassy gloss on the eyeball -->
+        <ellipse cx="-9" cy="-14" rx="6" ry="3.4" fill="#fff" opacity=".55" transform="rotate(-28 -9 -14)"/>
+        <ellipse cx="0" cy="0" rx="22" ry="26" fill="none" stroke="#9aa4ad" stroke-opacity=".35" stroke-width="1"/>
+      </g>
+      <!-- closed eye: a happy arc -->
+      <path class="shut" d="M-14 2 Q0 13 14 2" fill="none" stroke="#2a3140" stroke-width="3.4" stroke-linecap="round" opacity="0"/>
+      <path class="happy" d="M-14 6 Q0 -9 14 6" fill="none" stroke="#2a3140" stroke-width="3.6" stroke-linecap="round" opacity="0"/>
+    </g>
+  </defs>
+
+  <g id="bean">
+    <use href="#shape" fill="url(#body)"/>
+    <g clip-path="url(#clip)">
+      <ellipse id="core" cx="226" cy="213" rx="80" ry="32" fill="#878d8c" filter="url(#soft)"/>
+      <ellipse id="core2" cx="236" cy="216" rx="34" ry="14" fill="#7f8584" opacity=".45" filter="url(#soft2)"/>
+      <use href="#shape" fill="none" stroke="#ffffff" stroke-width="7" filter="url(#rim)"/>
+      <use href="#shape" fill="none" stroke="#cfeaff" stroke-opacity=".5" stroke-width="1.6"/>
+      <g id="face">
+        <use id="eyeL" href="#eye" x="166" y="194"/>
+        <use id="eyeR" href="#eye" x="238" y="194"/>
+      </g>
+    </g>
+  </g>
+</svg>
+</div>
+<div class="hint" id="hint">Move the pointer · tap the bean</div>
+
 <script>
-(() => {
-const canvas = document.getElementById('c');
-const gl = canvas.getContext('webgl', { antialias: false, premultipliedAlpha: false });
-if (!gl) { document.getElementById('hint').textContent = 'WebGL is not available in this browser.'; return; }
+{
+  const svg = document.querySelector('svg');
+  const bean = document.getElementById('bean');
+  const face = document.getElementById('face');
+  const core = document.getElementById('core');
+  const core2 = document.getElementById('core2');
+  const hint = document.getElementById('hint');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const vert = `attribute vec2 a; void main(){ gl_Position = vec4(a,0.,1.); }`;
+  // <use> clones share the shadow tree, so build two real eye groups instead
+  const tpl = document.querySelector('#eye');
+  const eyes = ['eyeL', 'eyeR'].map((id, i) => {
+    const u = document.getElementById(id);
+    const g = tpl.cloneNode(true);
+    g.removeAttribute('id');
+    const cid = 'eyeclip' + i;
+    g.querySelector('clipPath').id = cid;
+    g.querySelector('[clip-path]').setAttribute('clip-path', `url(#${cid})`);
+    const x = +u.getAttribute('x'), y = +u.getAttribute('y');
+    u.replaceWith(g);
+    return { g, x, y, lid: g.querySelector('.lid'), pupil: g.querySelector('.pupil'),
+             shut: g.querySelector('.shut'), sock: g.querySelector('.sock'), so: -1, happy: g.querySelector('.happy'), px: 0, py: 0 };
+  });
 
-const frag = `
-precision highp float;
-uniform vec2  uRes;
-uniform float uTime;
-uniform vec3  uLookL;   // gaze of left eye, body space
-uniform vec3  uLookR;   // gaze of right eye, body space
-uniform vec2  uRot;     // yaw, pitch
-uniform float uBlink;   // 1 open, 0 closed
-uniform vec3  uSquash;
-
-const vec3 EYE_L = vec3(-0.36, 0.16, 0.68);
-const vec3 EYE_R = vec3( 0.36, 0.16, 0.68);
-const float EYE_RAD = 0.19;
-
-mat3 rotY(float a){ float c=cos(a), s=sin(a); return mat3(c,0.,-s, 0.,1.,0., s,0.,c); }
-mat3 rotX(float a){ float c=cos(a), s=sin(a); return mat3(1.,0.,0., 0.,c,s, 0.,-s,c); }
-
-float sdEllipsoid(vec3 p, vec3 r){
-  float k0 = length(p/r);
-  float k1 = length(p/(r*r));
-  return k0*(k0-1.0)/k1;
-}
-float smin(float a, float b, float k){ float h = clamp(0.5+0.5*(b-a)/k,0.,1.); return mix(b,a,h)-k*h*(1.-h); }
-float smax(float a, float b, float k){ return -smin(-a,-b,k); }
-
-mat3 bodyM;
-
-float bodySdf(vec3 p){
-  vec3 q = p;
-  q.y += 0.07*q.x*q.x;                      // ends droop -> kidney curve
-  q.y -= 0.04*(1.0 - smoothstep(0.0,1.2,abs(q.x)));
-  float d = sdEllipsoid(q, vec3(1.50, 0.80, 0.86));
-  // soft dent along the bottom middle
-  float dent = sdEllipsoid(p - vec3(0.0,-0.98,0.0), vec3(0.70, 0.30, 1.4));
-  d = smax(d, -dent, 0.30);
-  return d*0.82;
-}
-
-vec3 eyeR(){ float b = uBlink; return EYE_RAD*vec3(1.0, max(b,0.04), mix(0.35,1.0,b)); }
-
-// returns (distance, material) material: 1 body, 2 left eye, 3 right eye
-vec2 map(vec3 wp){
-  vec3 p = bodyM * wp;
-  p /= uSquash;
-  float s = min(uSquash.x, min(uSquash.y, uSquash.z));
-  float b = bodySdf(p);
-  vec3 er = eyeR();
-  float el = sdEllipsoid(p - EYE_L, er);
-  float erd = sdEllipsoid(p - EYE_R, er);
-  vec2 res = vec2(b, 1.0);
-  if (el < res.x) res = vec2(el, 2.0);
-  if (erd < res.x) res = vec2(erd, 3.0);
-  res.x *= s;
-  return res;
-}
-
-vec3 calcNormal(vec3 p){
-  const vec2 e = vec2(0.0015, -0.0015);
-  return normalize(e.xyy*map(p+e.xyy).x + e.yyx*map(p+e.yyx).x + e.yxy*map(p+e.yxy).x + e.xxx*map(p+e.xxx).x);
-}
-
-float softShadow(vec3 ro, vec3 rd){
-  float res = 1.0, t = 0.02;
-  for (int i=0; i<40; i++){
-    float h = map(ro + rd*t).x;
-    res = min(res, 9.0*h/t);
-    t += clamp(h, 0.02, 0.2);
-    if (res < 0.001 || t > 3.0) break;
+  const ptr = { x: 200, y: 200, last: -1e9, inside: false };
+  function toSvg(e) {
+    const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+    const m = svg.getScreenCTM(); if (!m) return;
+    const q = p.matrixTransform(m.inverse());
+    ptr.x = q.x; ptr.y = q.y; ptr.last = performance.now(); ptr.inside = true;
   }
-  return clamp(res, 0.0, 1.0);
-}
+  addEventListener('pointermove', toSvg);
+  document.addEventListener('pointerleave', () => { ptr.inside = false; });
 
-float ao(vec3 p, vec3 n){
-  float occ = 0.0, sca = 1.0;
-  for (int i=0; i<6; i++){
-    float h = 0.02 + 0.09*float(i);
-    occ += (h - map(p + n*h).x)*sca;
-    sca *= 0.78;
-  }
-  return clamp(1.0 - 1.1*occ, 0.0, 1.0);
-}
+  let squash = 0, squashV = 0, happyT = 0;
+  addEventListener('pointerdown', e => {
+    toSvg(e);
+    squashV += 6;
+    happyT = 0.9;
+    hint.style.opacity = 0;
+  });
 
-vec3 bg(vec2 f){
-  vec2 uv = f / uRes;
-  vec3 a = vec3(0.239, 0.541, 0.831);
-  vec3 m = vec3(0.275, 0.576, 0.843);
-  vec3 c = vec3(0.651, 0.722, 0.769);
-  vec3 col = mix(a, m, smoothstep(0.0, 0.6, uv.x));
-  col = mix(col, c, smoothstep(0.62, 1.05, uv.x));
-  col *= 0.97 + 0.05*uv.y;
-  return col;
-}
+  let look = { x: 200, y: 200 }, turn = { x: 0, y: 0 }, lastCore = { x: 0, y: 0 };
+  let blink = 0, blinkPhase = -1, nextBlink = 1.6, doubleBlink = false;
+  let prev = performance.now(); const t0 = prev;
 
-// environment for reflections: blue sky above, pale floor below
-vec3 env(vec3 r){
-  vec3 sky = mix(vec3(0.55,0.72,0.92), vec3(0.95,0.97,1.0), smoothstep(0.2,0.9,r.y));
-  vec3 gnd = vec3(0.32,0.45,0.6);
-  vec3 c = mix(gnd, sky, smoothstep(-0.25,0.15,r.y));
-  c = mix(c, vec3(0.70,0.76,0.80), smoothstep(0.4,1.0,r.x)*0.6);
-  return c;
-}
+  function frame(now) {
+    const dt = Math.min((now - prev) / 1000, 0.05); prev = now;
+    const t = (now - t0) / 1000;
 
-void main(){
-  vec2 f = gl_FragCoord.xy;
-  vec2 uv = (f - 0.5*uRes) / min(uRes.x, uRes.y);
-  vec3 col = bg(f);
+    // where the bean looks: the pointer, or a lazy wander when idle
+    let gx, gy;
+    if (ptr.inside && now - ptr.last < 4000) { gx = ptr.x; gy = ptr.y; }
+    else if (!reduced) {
+      gx = 202 + 150 * Math.sin(t * 0.41) + 40 * Math.sin(t * 1.27);
+      gy = 200 + 70 * Math.sin(t * 0.57 + 1.1);
+    } else { gx = 202; gy = 205; }
+    const ke = 1 - Math.exp(-dt * 12);
+    look.x += (gx - look.x) * ke; look.y += (gy - look.y) * ke;
 
-  bodyM = rotX(uRot.y) * rotY(uRot.x);
-
-  vec3 ro = vec3(0.0, 0.05, 8.0);
-  vec3 rd = normalize(vec3(uv, -1.75));
-
-  // bounding sphere
-  float bb = dot(ro, rd); float cc = dot(ro,ro) - 2.2*2.2; float hh = bb*bb - cc;
-  if (hh > 0.0){
-    float t = max(-bb - sqrt(hh), 0.0);
-    float tmax = -bb + sqrt(hh);
-    vec2 h = vec2(1.0, 0.0);
-    for (int i=0; i<110; i++){
-      h = map(ro + rd*t);
-      if (h.x < 0.0008*t || t > tmax) break;
-      t += h.x;
+    // the face turns a little toward the target, the grey core slides the other way
+    const tx = Math.tanh((look.x - 202) / 170), ty = Math.tanh((look.y - 200) / 150);
+    const kt = 1 - Math.exp(-dt * 5);
+    turn.x += (tx - turn.x) * kt; turn.y += (ty - turn.y) * kt;
+    face.setAttribute('transform', `translate(${(turn.x * 13).toFixed(2)} ${(turn.y * 8).toFixed(2)})`);
+    // blurred layers are costly to redraw, so only move them when the change shows
+    const cx = 226 - turn.x * 16, cy = 213 - turn.y * 7;
+    if (Math.abs(cx - lastCore.x) > 0.15 || Math.abs(cy - lastCore.y) > 0.15) {
+      lastCore.x = cx; lastCore.y = cy;
+      core.setAttribute('cx', cx.toFixed(2)); core.setAttribute('cy', cy.toFixed(2));
+      core2.setAttribute('cx', (236 - turn.x * 20).toFixed(2)); core2.setAttribute('cy', (216 - turn.y * 8).toFixed(2));
     }
-    if (t < tmax){
-      vec3 p = ro + rd*t;
-      vec3 n = calcNormal(p);
-      vec3 v = -rd;
-      vec3 L = normalize(vec3(-0.45, 0.85, 0.55));
-      vec3 hv = normalize(L + v);
-      float sh = softShadow(p + n*0.01, L);
-      float occ = ao(p, n);
-      float fre = pow(1.0 - clamp(dot(n, v),0.0,1.0), 4.0);
-      vec3 rf = reflect(rd, n);
 
-      if (h.y < 1.5){
-        // soft matte body with a little translucent wrap
-        vec3 alb = vec3(0.93, 0.935, 0.94);
-        float wrap = clamp((dot(n,L) + 0.45)/1.45, 0.0, 1.0);
-        vec3 key = vec3(1.05,1.02,0.98) * wrap * mix(0.45, 1.0, sh);
-        vec3 sky = vec3(0.50,0.64,0.82) * (0.55 + 0.45*n.y) * 0.55;
-        vec3 bounce = vec3(0.42,0.48,0.55) * clamp(-n.y*0.5+0.5,0.,1.) * 0.8;
-        vec3 side = vec3(0.70,0.74,0.76) * clamp(n.x,0.,1.) * 0.18;
-        vec3 lin = key*0.82 + (sky + bounce + side) * occ;
-        col = alb * lin;
-        // inner shade, like light scattered through a soft body
-        float sss = smoothstep(0.3, 1.0, dot(n, v)) * smoothstep(0.9,0.2,wrap);
-        col = mix(col, col*vec3(0.78,0.80,0.82), sss*0.5);
-        col *= mix(0.75, 1.0, occ);
-        col += vec3(1.0) * pow(clamp(dot(n,hv),0.,1.), 24.0) * 0.06 * sh;
-        col = mix(col, env(rf)*0.95, fre*0.18);
-      } else {
-        // eye ball: white glossy, pupil follows gaze
-        vec3 c = h.y < 2.5 ? EYE_L : EYE_R;
-        vec3 look = h.y < 2.5 ? uLookL : uLookR;
-        vec3 bp = (bodyM * p) / uSquash;
-        vec3 en = normalize((bp - c) / eyeR());
-        float d = dot(en, normalize(look));
-        float pupil = smoothstep(0.66, 0.69, d);
-        float iris  = smoothstep(0.55, 0.58, d);
-        vec3 sclera = vec3(0.97, 0.975, 0.985);
-        vec3 irisC  = mix(vec3(0.10,0.13,0.20), vec3(0.05,0.06,0.10), smoothstep(0.55,0.66,d));
-        vec3 alb = mix(sclera, irisC, iris);
-        alb = mix(alb, vec3(0.012,0.014,0.02), pupil);
-        float dif = clamp(dot(n,L),0.0,1.0);
-        vec3 lin = vec3(1.0)*dif*mix(0.6,1.0,sh)*0.7 + vec3(0.62,0.72,0.86)*(0.7+0.3*n.y)*0.75;
-        col = alb * lin * mix(0.6, 1.0, occ);
-        // lid shadow from the body around the socket
-        col *= mix(0.72, 1.0, occ);
-        float spec = pow(clamp(dot(n,hv),0.,1.), 140.0);
-        col += vec3(1.0) * spec * 1.6 * sh;
-        col = mix(col, env(rf), 0.06 + 0.5*fre);
-        // cute catch-lights on the pupil
-        vec3 cl1 = normalize(vec3(-0.45, 0.60, 1.0));
-        vec3 cl2 = normalize(vec3(0.35, -0.25, 1.0));
-        float k = iris;
-        col += vec3(1.0) * smoothstep(0.985, 0.992, dot(rf, reflect(-cl1, vec3(0,0,1))*vec3(-1,-1,1)) ) * k * uBlink;
-        col += vec3(1.0) * smoothstep(0.996, 0.998, dot(rf, reflect(-cl2, vec3(0,0,1))*vec3(-1,-1,1)) ) * k * 0.9 * uBlink;
+    // squish spring, anchored at the bottom
+    squashV += (-squash * 110 - squashV * 9) * dt;
+    squash += squashV * dt;
+    const br = reduced ? 0 : Math.sin(t * 1.9) * 0.008;
+    const sx = 1 + squash * 0.07 - br * 0.5, sy = 1 - squash * 0.09 + br;
+    const lean = turn.x * 1.6;
+    bean.setAttribute('transform', `translate(202 268) rotate(${lean.toFixed(2)}) scale(${sx.toFixed(4)} ${sy.toFixed(4)}) translate(-202 -268)`);
+
+    // blinking: every few seconds, sometimes twice
+    nextBlink -= dt;
+    if (nextBlink <= 0 && blinkPhase < 0) { blinkPhase = 0; doubleBlink = Math.random() < 0.28; nextBlink = 2 + Math.random() * 3.2; }
+    if (blinkPhase >= 0) {
+      blinkPhase += dt / 0.17;
+      blink = blinkPhase < 0.5 ? blinkPhase * 2 : Math.max(0, 2 - blinkPhase * 2);
+      if (blinkPhase >= 1) {
+        blink = 0;
+        if (doubleBlink) { doubleBlink = false; blinkPhase = -0.35; } else blinkPhase = -1;
       }
+    } else if (blinkPhase > -1) { blinkPhase += dt / 0.17; if (blinkPhase >= 0) blinkPhase = 0; }
+
+    happyT = Math.max(0, happyT - dt);
+    const happy = happyT > 0 ? Math.min(1, happyT * 6, (0.9 - happyT) * 14 + 0.0001) : 0;
+    const close = Math.max(blink, happy);
+    const open = 1 - close;
+
+    for (const e of eyes) {
+      const sxL = 1 - Math.abs(turn.x) * 0.08;
+      e.g.setAttribute('transform', `translate(${e.x} ${e.y}) scale(${sxL.toFixed(3)} 1)`);
+      e.lid.setAttribute('transform', `translate(0 ${(close * 10).toFixed(2)}) scale(1 ${Math.max(open, 0.02).toFixed(3)})`);
+      e.lid.style.opacity = open < 0.08 ? 0 : 1;
+      const so = Math.round(open * 20) / 20;
+      if (so !== e.so) { e.so = so; e.sock.setAttribute('opacity', (0.42 * so).toFixed(3)); }
+      e.shut.setAttribute('opacity', (blink > happy ? Math.max(0, (blink - 0.55) / 0.45) : 0).toFixed(2));
+      e.happy.setAttribute('opacity', (happy > blink ? Math.max(0, (happy - 0.55) / 0.45) : 0).toFixed(2));
+
+      // pupils: point at the target, saturating at the rim of the eye
+      const fx = e.x + turn.x * 13, fy = e.y + turn.y * 8;
+      const vx = look.x - fx, vy = look.y - fy;
+      const d = Math.hypot(vx, vy) || 1;
+      const k = d / (d + 70);
+      const px = (vx / d) * k * 8.5, py = (vy / d) * k * 9.5;
+      e.px += (px - e.px) * (1 - Math.exp(-dt * 18));
+      e.py += (py - e.py) * (1 - Math.exp(-dt * 18));
+      e.pupil.setAttribute('transform', `translate(${e.px.toFixed(2)} ${e.py.toFixed(2)})`);
     }
+    requestAnimationFrame(frame);
   }
-
-  // tone map + gamma-ish
-  col = col / (1.0 + 0.12*col);
-  col = pow(col, vec3(0.97));
-  // tiny dither to kill banding
-  col += (fract(sin(dot(f, vec2(12.9898,78.233)))*43758.5453) - 0.5)/255.0;
-  gl_FragColor = vec4(col, 1.0);
-}`;
-
-function sh(type, src){
-  const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
-  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
-  return s;
-}
-const prog = gl.createProgram();
-gl.attachShader(prog, sh(gl.VERTEX_SHADER, vert));
-gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, frag));
-gl.linkProgram(prog);
-if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
-gl.useProgram(prog);
-
-const buf = gl.createBuffer();
-gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
-const loc = gl.getAttribLocation(prog, 'a');
-gl.enableVertexAttribArray(loc);
-gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-
-const U = {};
-['uRes','uTime','uLookL','uLookR','uRot','uBlink','uSquash'].forEach(n => U[n] = gl.getUniformLocation(prog, n));
-
-function resize(){
-  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-  const w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
-  if (canvas.width !== w || canvas.height !== h){ canvas.width = w; canvas.height = h; }
-  gl.viewport(0, 0, w, h);
-}
-addEventListener('resize', resize); resize();
-
-// ---- interaction state ----
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let pointer = { x: 0, y: 0, active: false, last: -1e9 };
-let tgt = [0, 0, 3];             // world-space look target (smoothed)
-let yaw = 0, pitch = 0;
-let squash = 0, squashV = 0;
-let blink = 1, nextBlink = 1.5, blinkT = -1, doubleBlink = false;
-const hint = document.getElementById('hint');
-
-function setPointer(e){
-  const r = canvas.getBoundingClientRect();
-  pointer.x = (e.clientX - r.left) / r.width;
-  pointer.y = (e.clientY - r.top) / r.height;
-  pointer.active = true;
-  pointer.last = performance.now();
-}
-canvas.addEventListener('pointermove', setPointer);
-canvas.addEventListener('pointerdown', e => {
-  setPointer(e);
-  squashV += 5.5;
-  blinkT = 0; doubleBlink = false;
-  hint.style.opacity = 0;
-});
-canvas.addEventListener('pointerleave', () => { pointer.active = false; });
-
-// world point under pointer on a plane in front of the bean
-function pointerWorld(nx, ny){
-  const W = canvas.width, H = canvas.height, m = Math.min(W, H);
-  const ux = (nx*W - 0.5*W) / m, uy = ((1-ny)*H - 0.5*H) / m;
-  const ro = [0, 0.05, 8.0];
-  let rd = [ux, uy, -1.75]; const l = Math.hypot(...rd); rd = rd.map(v => v/l);
-  const planeZ = 3.0;
-  const t = (planeZ - ro[2]) / rd[2];
-  return [ro[0]+rd[0]*t, ro[1]+rd[1]*t, planeZ];
-}
-
-// inverse of shader's bodyM: world -> body. bodyM = rotX(pitch)*rotY(yaw) (GLSL column-major)
-function toBody(v){
-  // rotY(yaw) in GLSL: mat3(c,0,-s, 0,1,0, s,0,c) columns -> row form [[c,0,s],[0,1,0],[-s,0,c]]
-  let c = Math.cos(yaw), s = Math.sin(yaw);
-  let x = c*v[0] + s*v[2], y = v[1], z = -s*v[0] + c*v[2];
-  c = Math.cos(pitch); s = Math.sin(pitch);
-  // rotX: mat3(1,0,0, 0,c,s, 0,-s,c) -> rows [[1,0,0],[0,c,-s],[0,s,c]]
-  return [x, c*y - s*z, s*y + c*z];
-}
-
-const EYE_L = [-0.36, 0.16, 0.68], EYE_R = [0.36, 0.16, 0.68];
-function gaze(eye, tb){
-  const d = [tb[0]-eye[0], tb[1]-eye[1], tb[2]-eye[2]];
-  const l = Math.hypot(...d);
-  let g = [d[0]/l, d[1]/l, d[2]/l];
-  // keep the pupil on the visible front of the eye
-  const maxA = 0.62, a = Math.acos(Math.max(-1, Math.min(1, g[2])));
-  if (a > maxA){
-    const h = Math.hypot(g[0], g[1]) || 1;
-    g = [Math.sin(maxA)*g[0]/h, Math.sin(maxA)*g[1]/h, Math.cos(maxA)];
-  }
-  return g;
-}
-
-let prev = performance.now(), start = prev;
-function frame(now){
-  const dt = Math.min((now - prev) / 1000, 0.05); prev = now;
-  const time = (now - start) / 1000;
-
-  // where to look
-  let goal;
-  const idle = !pointer.active || now - pointer.last > 4000;
-  if (idle && !reduced){
-    const wx = 0.5 + 0.32*Math.sin(time*0.37) + 0.08*Math.sin(time*1.3);
-    const wy = 0.5 + 0.18*Math.sin(time*0.53 + 1.0);
-    goal = pointerWorld(wx, wy);
-  } else if (idle) {
-    goal = [0, 0, 3];
-  } else {
-    goal = pointerWorld(pointer.x, pointer.y);
-  }
-  const ke = 1 - Math.exp(-dt * 14);
-  for (let i=0;i<3;i++) tgt[i] += (goal[i]-tgt[i]) * ke;
-
-  // body leans gently toward the target
-  const kb = 1 - Math.exp(-dt * 4);
-  const gy = Math.max(-0.45, Math.min(0.45, -Math.atan2(tgt[0], 3.2) * 0.55));
-  const gp = Math.max(-0.30, Math.min(0.30, Math.atan2(tgt[1], 3.2) * 0.45));
-  yaw += (gy - yaw) * kb; pitch += (gp - pitch) * kb;
-
-  // squash spring
-  squashV += (-squash * 90 - squashV * 9) * dt;
-  squash += squashV * dt;
-  const breathe = reduced ? 0 : 0.012*Math.sin(time*1.8);
-  const sq = squash*0.11 + breathe;
-  const S = [1 + sq*0.7, 1 - sq, 1 + sq*0.5];
-
-  // blinking
-  nextBlink -= dt;
-  if (nextBlink <= 0 && blinkT < 0){ blinkT = 0; doubleBlink = Math.random() < 0.25; nextBlink = 2.2 + Math.random()*3.5; }
-  if (blinkT >= 0){
-    blinkT += dt;
-    const dur = 0.16;
-    const ph = blinkT / dur;
-    blink = ph < 0.5 ? 1 - ph*2 : (ph - 0.5)*2;
-    blink = Math.max(0, Math.min(1, blink));
-    if (ph >= 1){
-      blink = 1;
-      if (doubleBlink){ doubleBlink = false; blinkT = -0.06; } else blinkT = -1;
-    }
-  }
-  const b = blinkT < 0 && blinkT > -0.06 ? 1 : blink;
-  if (blinkT < 0 && blinkT > -1){ blinkT += dt; if (blinkT >= 0) blinkT = 0; }
-
-  const tb = toBody(tgt);
-  // undo squash so gaze stays right while squished
-  const tbs = [tb[0]/S[0], tb[1]/S[1], tb[2]/S[2]];
-  const gl_ = gaze(EYE_L, tbs), gr_ = gaze(EYE_R, tbs);
-
-  gl.uniform2f(U.uRes, canvas.width, canvas.height);
-  gl.uniform1f(U.uTime, time);
-  gl.uniform3fv(U.uLookL, gl_);
-  gl.uniform3fv(U.uLookR, gr_);
-  gl.uniform2f(U.uRot, yaw, pitch);
-  gl.uniform1f(U.uBlink, Math.max(0.0, b));
-  gl.uniform3fv(U.uSquash, S);
-  gl.drawArrays(gl.TRIANGLES, 0, 3);
   requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
-})();
 </script>
 </body>
 </html>
